@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NeedaFavor</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #181b22;
+      --panel-2: #1f232c;
+      --border: #2a2f3a;
+      --text: #e8ecf1;
+      --muted: #8a93a4;
+      --accent: #4f9dff;
+      --accent-2: #6ee7b7;
+      --warn: #f6b352;
+      --danger: #ef6b6b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    button {
+      background: var(--accent); color: white; border: 0;
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 500;
+    }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: var(--danger); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    input, textarea, select {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px;
+      font: inherit; width: 100%;
+    }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .row { display: flex; gap: 12px; align-items: center; }
+    .col { display: flex; flex-direction: column; gap: 8px; }
+    .muted { color: var(--muted); }
+    .pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+    .pill.urgent { color: var(--danger); border-color: var(--danger); }
+    .pill.soon { color: var(--warn); border-color: var(--warn); }
+    .pill.relaxed { color: var(--accent-2); border-color: var(--accent-2); }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #4f9dff, #6ee7b7);
+      color: #0f1115; font-weight: 700; font-size: 13px;
+      display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px;
+    }
+    .avatar.lg { width: 56px; height: 56px; font-size: 18px; }
+
+    /* layout */
+    #app { display: flex; flex-direction: column; min-height: 100vh; }
+    header.topbar {
+      display: flex; gap: 16px; align-items: center;
+      padding: 10px 20px; border-bottom: 1px solid var(--border);
+      background: var(--panel); position: sticky; top: 0; z-index: 5;
+    }
+    .topbar .brand { font-weight: 700; font-size: 16px; letter-spacing: 0.3px; }
+    nav.tabs { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+    nav.tabs button {
+      background: transparent; color: var(--muted); padding: 6px 12px;
+      border-radius: 8px; font-weight: 500;
+    }
+    nav.tabs button.active { background: var(--panel-2); color: var(--text); }
+    .ws-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+    .ws-dot.online { background: var(--accent-2); }
+
+    main { flex: 1; padding: 20px; max-width: 1100px; width: 100%; margin: 0 auto; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .card + .card { margin-top: 12px; }
+    .grid { display: grid; gap: 12px; }
+    .grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+    /* favor card */
+    .favor { display: flex; flex-direction: column; gap: 8px; }
+    .favor h3 { margin: 0; font-size: 16px; }
+    .favor .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+    .favor .actions { display: flex; gap: 8px; margin-top: 6px; }
+
+    /* messages */
+    .messages-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; min-height: 540px; }
+    .partner-list { display: flex; flex-direction: column; gap: 4px; max-height: 600px; overflow-y: auto; }
+    .partner-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px;
+      border-radius: 8px; cursor: pointer; border: 1px solid transparent;
+    }
+    .partner-item:hover, .partner-item.active { background: var(--panel-2); border-color: var(--border); }
+    .partner-item .preview { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge {
+      background: var(--accent); color: white; font-size: 10px; padding: 1px 6px; border-radius: 999px; margin-left: auto;
+    }
+    .thread { display: flex; flex-direction: column; max-height: 600px; }
+    .thread-header { padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .thread-msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .msg { padding: 8px 12px; border-radius: 16px; max-width: 70%; word-break: break-word; }
+    .msg.me { align-self: flex-end; background: var(--accent); color: white; }
+    .msg.them { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); }
+    .msg .time { font-size: 10px; opacity: 0.7; margin-top: 2px; }
+    .typing { font-size: 12px; color: var(--muted); padding: 4px 0; height: 18px; }
+    .composer { display: flex; gap: 8px; margin-top: 12px; }
+    .composer input { flex: 1; }
+
+    /* login */
+    .login-wrap { max-width: 380px; margin: 80px auto; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--panel-2);
+      border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4); max-width: 300px;
+    }
+    .toast.error { border-color: var(--danger); }
+
+    @media (max-width: 720px) {
+      .messages-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+"use strict";
+
+const API = ""; // same-origin
+const TOKEN_KEY = "needafavor.token";
+const ME_KEY = "needafavor.me";
+
+// ---------- state ----------
+const state = {
+  token: localStorage.getItem(TOKEN_KEY),
+  me: JSON.parse(localStorage.getItem(ME_KEY) || "null"),
+  tab: "feed",
+  ws: null,
+  wsOpen: false,
+  threadPartnerId: null,
+  threads: {}, // partnerId -> { partner, messages }
+  partners: [], // inbox list
+  favors: [],
+  users: [],
+  connections: [],
+  connRequests: [],
+  ledger: null,
+  skills: [],
+  toast: null,
+  typingFrom: null, // userId
+  typingTimer: null,
+};
+
+// ---------- helpers ----------
+function $(html) {
+  const t = document.createElement("template");
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+function el(tag, props = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "style") Object.assign(e.style, v);
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (v === false || v == null) {}
+    else if (v === true) e.setAttribute(k, "");
+    else e.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  }
+  return e;
+}
+function fmtTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso.replace(" ", "T") + "Z");
+  if (isNaN(d.getTime())) return "";
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  return sameDay
+    ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : d.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+function showToast(msg, isError = false) {
+  state.toast = { msg, isError };
+  render();
+  setTimeout(() => { state.toast = null; render(); }, 3000);
+}
+
+async function api(path, opts = {}) {
+  const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+  if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+  const res = await fetch(API + path, { ...opts, headers });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) {
+    const err = (data && data.error) || `HTTP ${res.status}`;
+    throw new Error(err);
+  }
+  return data;
+}
+
+function setAuth(token, me) {
+  state.token = token;
+  state.me = me;
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(ME_KEY, JSON.stringify(me));
+  connectWS();
+}
+function logout() {
+  state.token = null;
+  state.me = null;
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(ME_KEY);
+  if (state.ws) { try { state.ws.close(); } catch {} state.ws = null; }
+  state.wsOpen = false;
+  state.tab = "feed";
+  state.threads = {};
+  state.threadPartnerId = null;
+  render();
+}
+
+// ---------- websocket ----------
+function connectWS() {
+  if (!state.token) return;
+  if (state.ws) { try { state.ws.close(); } catch {} }
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  const url = `${proto}//${location.host}/ws?token=${encodeURIComponent(state.token)}`;
+  const ws = new WebSocket(url);
+  state.ws = ws;
+  ws.onopen = () => { state.wsOpen = true; render(); };
+  ws.onclose = () => {
+    state.wsOpen = false; render();
+    if (state.token) setTimeout(connectWS, 3000);
+  };
+  ws.onerror = () => {};
+  ws.onmessage = (ev) => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.type === "message") onIncomingMessage(m.data);
+    if (m.type === "typing") onTypingFrom(m.from);
+  };
+}
+
+function wsSendTyping(to) {
+  if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+    state.ws.send(JSON.stringify({ type: "typing", to }));
+  }
+}
+
+function onIncomingMessage(msg) {
+  // msg shape: { id, from: 'them', text, time, read, partnerId, partner }
+  const partnerId = msg.partnerId;
+  if (!state.threads[partnerId]) {
+    state.threads[partnerId] = {
+      partner: { id: partnerId, ...(msg.partner || {}) },
+      messages: [],
+    };
+  }
+  const exists = state.threads[partnerId].messages.some((x) => x.id === msg.id);
+  if (!exists) state.threads[partnerId].messages.push({
+    id: msg.id, from: "them", text: msg.text, time: msg.time, read: false,
+  });
+
+  // update inbox preview
+  const idx = state.partners.findIndex((p) => p.partner_id === partnerId);
+  const previewItem = {
+    partner_id: partnerId,
+    partner_name: msg.partner?.name || state.partners[idx]?.partner_name || "User",
+    partner_initials: msg.partner?.initials || state.partners[idx]?.partner_initials || "U",
+    last_msg: msg.text,
+    last_time: msg.time,
+    unread: (idx >= 0 ? state.partners[idx].unread : 0) + (state.threadPartnerId === partnerId ? 0 : 1),
+  };
+  if (idx >= 0) state.partners.splice(idx, 1);
+  state.partners.unshift(previewItem);
+
+  if (state.threadPartnerId === partnerId) {
+    // mark read on server
+    api(`/api/messages/${partnerId}`).catch(() => {});
+    previewItem.unread = 0;
+  } else {
+    showToast(`💬 ${previewItem.partner_name}: ${msg.text.slice(0, 50)}`);
+  }
+  render();
+}
+
+function onTypingFrom(userId) {
+  if (state.threadPartnerId !== userId) return;
+  state.typingFrom = userId;
+  if (state.typingTimer) clearTimeout(state.typingTimer);
+  state.typingTimer = setTimeout(() => {
+    state.typingFrom = null; render();
+  }, 2500);
+  render();
+}
+
+// ---------- views ----------
+function viewLogin() {
+  const wrap = el("div", { class: "login-wrap" });
+  const card = el("div", { class: "card col" });
+  card.append(
+    el("h2", {}, "NeedaFavor"),
+    el("p", { class: "muted" }, "Sign in to your account or create one. Demo accounts use password ", el("code", {}, "password123"), "."),
+  );
+
+  let mode = "login";
+  function renderForm() {
+    formArea.innerHTML = "";
+    if (mode === "login") {
+      const email = el("input", { type: "email", placeholder: "alex@example.com", value: "alex@example.com" });
+      const pw = el("input", { type: "password", placeholder: "password", value: "password123" });
+      const submit = el("button", { onclick: async () => {
+        try {
+          const r = await api("/api/auth/login", {
+            method: "POST",
+            body: JSON.stringify({ email: email.value, password: pw.value }),
+          });
+          setAuth(r.token, r.user);
+          state.tab = "feed";
+          await loadCurrentTab();
+          render();
+        } catch (e) { showToast(e.message, true); }
+      } }, "Sign in");
+      formArea.append(
+        el("label", {}, "Email"), email,
+        el("label", {}, "Password"), pw,
+        el("div", { class: "row", style: { justifyContent: "space-between", marginTop: "8px" } },
+          submit,
+          el("button", { class: "secondary", onclick: () => { mode = "register"; renderForm(); } }, "Create account"),
+        ),
+      );
+    } else {
+      const name = el("input", { placeholder: "Your name" });
+      const handle = el("input", { placeholder: "yourhandle" });
+      const email = el("input", { type: "email", placeholder: "you@example.com" });
+      const pw = el("input", { type: "password", placeholder: "min 8 characters" });
+      const submit = el("button", { onclick: async () => {
+        try {
+          const r = await api("/api/auth/register", {
+            method: "POST",
+            body: JSON.stringify({
+              name: name.value, handle: handle.value.toLowerCase(),
+              email: email.value, password: pw.value,
+            }),
+          });
+          setAuth(r.token, r.user);
+          state.tab = "feed";
+          await loadCurrentTab();
+          render();
+        } catch (e) { showToast(e.message, true); }
+      } }, "Create account");
+      formArea.append(
+        el("label", {}, "Name"), name,
+        el("label", {}, "Handle (lowercase)"), handle,
+        el("label", {}, "Email"), email,
+        el("label", {}, "Password"), pw,
+        el("div", { class: "row", style: { justifyContent: "space-between", marginTop: "8px" } },
+          submit,
+          el("button", { class: "secondary", onclick: () => { mode = "login"; renderForm(); } }, "Back to sign in"),
+        ),
+      );
+    }
+  }
+  const formArea = el("div", { class: "col" });
+  card.append(formArea);
+  wrap.append(card);
+  renderForm();
+  return wrap;
+}
+
+function viewFeed() {
+  const wrap = el("div", { class: "col" });
+
+  // create new favor
+  const newCard = el("div", { class: "card col" });
+  const title = el("input", { placeholder: "What favor do you need?" });
+  const desc = el("textarea", { placeholder: "Details (optional)", rows: 2 });
+  const cat = el("select");
+  for (const s of state.skills) cat.append(el("option", { value: s.id }, `${s.icon} ${s.label}`));
+  const sub = el("select");
+  function refreshSubs() {
+    sub.innerHTML = "";
+    sub.append(el("option", { value: "" }, "(no subcategory)"));
+    const found = state.skills.find((s) => s.id === cat.value);
+    if (found) for (const x of found.subs) sub.append(el("option", { value: x }, x));
+  }
+  cat.addEventListener("change", refreshSubs);
+  refreshSubs();
+
+  const urgency = el("select");
+  for (const u of ["relaxed", "soon", "urgent"]) urgency.append(el("option", { value: u }, u));
+  const visibility = el("select");
+  for (const v of ["public", "network"]) visibility.append(el("option", { value: v }, v));
+  const nda = el("input", { type: "checkbox" });
+
+  const submit = el("button", { onclick: async () => {
+    try {
+      await api("/api/favors", {
+        method: "POST",
+        body: JSON.stringify({
+          title: title.value, description: desc.value || undefined,
+          category: cat.value, subcategory: sub.value || undefined,
+          urgency: urgency.value, visibility: visibility.value, nda: nda.checked,
+        }),
+      });
+      title.value = ""; desc.value = ""; nda.checked = false;
+      await loadFavors();
+      showToast("Posted!");
+    } catch (e) { showToast(e.message, true); }
+  } }, "Post favor");
+
+  newCard.append(
+    el("h3", { style: { margin: 0 } }, "Post a favor"),
+    title, desc,
+    el("div", { class: "grid cols-2" },
+      el("div", { class: "col" }, el("label", {}, "Category"), cat),
+      el("div", { class: "col" }, el("label", {}, "Subcategory"), sub),
+      el("div", { class: "col" }, el("label", {}, "Urgency"), urgency),
+      el("div", { class: "col" }, el("label", {}, "Visibility"), visibility),
+    ),
+    el("label", { class: "row", style: { gap: "6px" } }, nda, " Require NDA before details"),
+    submit,
+  );
+  wrap.append(newCard);
+
+  // feed
+  if (state.favors.length === 0) {
+    wrap.append(el("div", { class: "card muted" }, "No open favors. Be the first to post!"));
+  }
+
+  for (const f of state.favors) {
+    const isMine = state.me && f.person.id === state.me.id;
+    const card = el("div", { class: "card favor" });
+    card.append(
+      el("div", { class: "row" },
+        el("div", { class: "avatar" }, f.person.initials),
+        el("div", { class: "col", style: { gap: "0" } },
+          el("div", {}, f.person.name),
+          el("div", { class: "muted", style: { fontSize: "12px" } }, "@" + f.person.handle),
+        ),
+        el("div", { style: { marginLeft: "auto" } }, el("span", { class: `pill ${f.urgency}` }, f.urgency)),
+      ),
+      el("h3", {}, f.title),
+      el("div", { class: "muted" }, f.description ?? (f.nda ? "🔒 Sign NDA to view details" : "")),
+      el("div", { class: "meta" },
+        el("span", { class: "pill" }, f.category),
+        f.subcategory && el("span", { class: "pill" }, f.subcategory),
+        f.visibility === "network" && el("span", { class: "pill" }, "🔗 network"),
+        f.nda && el("span", { class: "pill" }, "📝 NDA"),
+        el("span", { class: "muted" }, `${f.offerCount} offer${f.offerCount === 1 ? "" : "s"}`),
+      ),
+      el("div", { class: "actions" },
+        !isMine && f.nda && !f.ndaSigned && el("button", {
+          class: "secondary",
+          onclick: async () => {
+            const sig = prompt("Type your full name to sign the NDA:");
+            if (!sig) return;
+            try {
+              await api(`/api/favors/${f.id}/nda`, { method: "POST", body: JSON.stringify({ signature: sig }) });
+              await loadFavors();
+              showToast("NDA signed");
+            } catch (e) { showToast(e.message, true); }
+          },
+        }, "Sign NDA"),
+        !isMine && el("button", {
+          onclick: async () => {
+            try {
+              await api(`/api/favors/${f.id}/offer`, { method: "POST" });
+              await loadFavors();
+              showToast("Offer sent!");
+            } catch (e) { showToast(e.message, true); }
+          },
+        }, "Offer to help"),
+        !isMine && el("button", {
+          class: "secondary",
+          onclick: () => openThread(f.person.id, f.person),
+        }, "Message"),
+        isMine && el("button", {
+          class: "danger",
+          onclick: async () => {
+            if (!confirm("Delete this favor?")) return;
+            try {
+              await api(`/api/favors/${f.id}`, { method: "DELETE" });
+              await loadFavors();
+            } catch (e) { showToast(e.message, true); }
+          },
+        }, "Delete"),
+      ),
+    );
+    wrap.append(card);
+  }
+  return wrap;
+}
+
+function viewPeople() {
+  const wrap = el("div", { class: "grid cols-2" });
+  for (const u of state.users) {
+    if (state.me && u.id === state.me.id) continue;
+    const isConnected = state.connections.some((c) => c.id === u.id);
+    wrap.append(el("div", { class: "card col" },
+      el("div", { class: "row" },
+        el("div", { class: "avatar lg" }, u.initials),
+        el("div", { class: "col", style: { gap: "2px" } },
+          el("div", { style: { fontWeight: 600 } }, u.name),
+          el("div", { class: "muted", style: { fontSize: "12px" } }, "@" + u.handle),
+          u.tagline && el("div", { class: "muted", style: { fontSize: "12px" } }, u.tagline),
+        ),
+      ),
+      u.skills && u.skills.length > 0 && el("div", { class: "row", style: { flexWrap: "wrap" } },
+        u.skills.slice(0, 6).map((s) => el("span", { class: "pill" }, s)),
+      ),
+      el("div", { class: "muted", style: { fontSize: "12px" } },
+        `★ ${u.reputation ?? "—"} · ${u.favorsGiven ?? 0} given · ${u.favorsReceived ?? 0} received`,
+      ),
+      el("div", { class: "row" },
+        !isConnected && el("button", {
+          onclick: async () => {
+            try {
+              await api("/api/connections", { method: "POST", body: JSON.stringify({ addresseeId: u.id }) });
+              showToast("Request sent");
+            } catch (e) { showToast(e.message, true); }
+          },
+        }, "Connect"),
+        el("button", { class: "secondary", onclick: () => openThread(u.id, u) }, "Message"),
+      ),
+    ));
+  }
+  return wrap;
+}
+
+function viewMessages() {
+  const wrap = el("div", { class: "messages-layout" });
+
+  const list = el("div", { class: "card partner-list" });
+  if (state.partners.length === 0) {
+    list.append(el("div", { class: "muted" }, "No conversations yet. Message someone from the Feed or People tab."));
+  }
+  for (const p of state.partners) {
+    list.append(el("div", {
+      class: "partner-item" + (state.threadPartnerId === p.partner_id ? " active" : ""),
+      onclick: () => openThread(p.partner_id, { id: p.partner_id, name: p.partner_name, initials: p.partner_initials }),
+    },
+      el("div", { class: "avatar" }, p.partner_initials),
+      el("div", { class: "col", style: { gap: 0, flex: 1, minWidth: 0 } },
+        el("div", {}, p.partner_name),
+        el("div", { class: "preview" }, p.last_msg || ""),
+      ),
+      p.unread > 0 && el("div", { class: "badge" }, String(p.unread)),
+    ));
+  }
+
+  const thread = el("div", { class: "card thread" });
+  const t = state.threadPartnerId ? state.threads[state.threadPartnerId] : null;
+  if (!t) {
+    thread.append(el("div", { class: "muted", style: { margin: "auto" } }, "Select a conversation"));
+  } else {
+    const msgsWrap = el("div", { class: "thread-msgs" });
+    for (const m of t.messages) {
+      msgsWrap.append(el("div", { class: "msg " + m.from },
+        m.text,
+        el("div", { class: "time" }, fmtTime(m.time)),
+      ));
+    }
+    setTimeout(() => msgsWrap.scrollTop = msgsWrap.scrollHeight, 0);
+
+    const input = el("input", { placeholder: "Type a message…" });
+    input.addEventListener("input", () => wsSendTyping(t.partner.id));
+    const send = el("button", { onclick: async () => {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      try {
+        const sent = await api(`/api/messages/${t.partner.id}`, { method: "POST", body: JSON.stringify({ text }) });
+        t.messages.push(sent);
+        // bump partner up in inbox
+        const idx = state.partners.findIndex((p) => p.partner_id === t.partner.id);
+        const item = idx >= 0 ? state.partners.splice(idx, 1)[0] : {
+          partner_id: t.partner.id, partner_name: t.partner.name, partner_initials: t.partner.initials, unread: 0,
+        };
+        item.last_msg = text; item.last_time = sent.time;
+        state.partners.unshift(item);
+        render();
+      } catch (e) { showToast(e.message, true); }
+    } }, "Send");
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") send.click(); });
+
+    thread.append(
+      el("div", { class: "thread-header row" },
+        el("div", { class: "avatar" }, t.partner.initials),
+        el("div", { class: "col", style: { gap: 0 } },
+          el("div", { style: { fontWeight: 600 } }, t.partner.name),
+          t.partner.handle && el("div", { class: "muted", style: { fontSize: "12px" } }, "@" + t.partner.handle),
+        ),
+      ),
+      msgsWrap,
+      el("div", { class: "typing" }, state.typingFrom === t.partner.id ? `${t.partner.name} is typing…` : ""),
+      el("div", { class: "composer" }, input, send),
+    );
+  }
+
+  wrap.append(list, thread);
+  return wrap;
+}
+
+function viewConnections() {
+  const wrap = el("div", { class: "col" });
+
+  const reqCard = el("div", { class: "card col" });
+  reqCard.append(el("h3", { style: { margin: 0 } }, "Pending requests"));
+  if (state.connRequests.length === 0) reqCard.append(el("div", { class: "muted" }, "No pending requests."));
+  for (const r of state.connRequests) {
+    reqCard.append(el("div", { class: "row" },
+      el("div", { class: "avatar" }, r.requester_initials),
+      el("div", { class: "col", style: { gap: 0, flex: 1 } },
+        el("div", {}, r.requester_name),
+        r.note && el("div", { class: "muted", style: { fontSize: "12px" } }, `"${r.note}"`),
+      ),
+      el("button", { onclick: async () => {
+        try {
+          await api(`/api/connections/${r.requester_id}/accept`, { method: "POST" });
+          await loadConnections();
+          showToast("Connected!");
+        } catch (e) { showToast(e.message, true); }
+      } }, "Accept"),
+      el("button", { class: "danger", onclick: async () => {
+        try {
+          await api(`/api/connections/${r.requester_id}`, { method: "DELETE" });
+          await loadConnections();
+        } catch (e) { showToast(e.message, true); }
+      } }, "Decline"),
+    ));
+  }
+  wrap.append(reqCard);
+
+  const conns = el("div", { class: "card col" });
+  conns.append(el("h3", { style: { margin: 0 } }, `My connections (${state.connections.length})`));
+  if (state.connections.length === 0) conns.append(el("div", { class: "muted" }, "No connections yet — head to People to send requests."));
+  for (const c of state.connections) {
+    conns.append(el("div", { class: "row" },
+      el("div", { class: "avatar" }, c.initials),
+      el("div", { class: "col", style: { gap: 0, flex: 1 } },
+        el("div", {}, c.name),
+        c.tagline && el("div", { class: "muted", style: { fontSize: "12px" } }, c.tagline),
+      ),
+      el("button", { class: "secondary", onclick: () => openThread(c.id, c) }, "Message"),
+      el("button", { class: "danger", onclick: async () => {
+        if (!confirm(`Remove connection with ${c.name}?`)) return;
+        try { await api(`/api/connections/${c.id}`, { method: "DELETE" }); await loadConnections(); }
+        catch (e) { showToast(e.message, true); }
+      } }, "Remove"),
+    ));
+  }
+  wrap.append(conns);
+  return wrap;
+}
+
+function viewLedger() {
+  const wrap = el("div", { class: "col" });
+  if (!state.ledger) {
+    wrap.append(el("div", { class: "card muted" }, "Loading…"));
+    return wrap;
+  }
+  const balCard = el("div", { class: "card col" });
+  balCard.append(el("h3", { style: { margin: 0 } }, "Balances by partner"));
+  if (state.ledger.balances.length === 0) balCard.append(el("div", { class: "muted" }, "No favor exchanges logged yet."));
+  for (const b of state.ledger.balances) {
+    const net = b.net;
+    balCard.append(el("div", { class: "row" },
+      el("div", { class: "avatar" }, b.initials),
+      el("div", { style: { flex: 1 } }, b.name),
+      el("div", { class: "muted", style: { fontSize: "12px" } }, `gave ${b.given} · got ${b.received}`),
+      el("div", { class: "pill" + (net > 0 ? " relaxed" : net < 0 ? " urgent" : "") },
+        net > 0 ? `+${net}` : net,
+      ),
+    ));
+  }
+  wrap.append(balCard);
+
+  const log = el("div", { class: "card col" });
+  log.append(el("h3", { style: { margin: 0 } }, "History"));
+  if (state.ledger.entries.length === 0) log.append(el("div", { class: "muted" }, "No entries yet."));
+  for (const e of state.ledger.entries) {
+    const isFromMe = e.from_user_id === state.me.id;
+    log.append(el("div", { class: "row" },
+      el("div", { class: "avatar" }, isFromMe ? e.to_initials : e.from_initials),
+      el("div", { class: "col", style: { gap: 0, flex: 1 } },
+        el("div", {}, isFromMe ? `→ ${e.to_name}` : `← ${e.from_name}`),
+        el("div", { class: "muted", style: { fontSize: "12px" } }, e.description),
+      ),
+      el("div", { class: "muted", style: { fontSize: "12px" } }, fmtTime(e.created_at)),
+    ));
+  }
+  wrap.append(log);
+
+  // log a favor form
+  const form = el("div", { class: "card col" });
+  const partner = el("select");
+  partner.append(el("option", { value: "" }, "Select a connection…"));
+  for (const c of state.connections) partner.append(el("option", { value: c.id }, c.name));
+  const desc = el("input", { placeholder: "What favor was given?" });
+  const submit = el("button", { onclick: async () => {
+    if (!partner.value || !desc.value.trim()) { showToast("Pick someone and describe the favor", true); return; }
+    try {
+      await api("/api/ledger", { method: "POST", body: JSON.stringify({ toUserId: partner.value, description: desc.value }) });
+      desc.value = "";
+      await loadLedger();
+      showToast("Logged!");
+    } catch (e) { showToast(e.message, true); }
+  } }, "Log a favor I did");
+  form.append(el("h3", { style: { margin: 0 } }, "Log a favor"), partner, desc, submit);
+  wrap.append(form);
+
+  return wrap;
+}
+
+function viewProfile() {
+  const wrap = el("div", { class: "col" });
+  if (!state.me) return wrap;
+  const card = el("div", { class: "card col" });
+  card.append(
+    el("div", { class: "row" },
+      el("div", { class: "avatar lg" }, state.me.initials),
+      el("div", { class: "col", style: { gap: 0 } },
+        el("div", { style: { fontWeight: 600, fontSize: "18px" } }, state.me.name),
+        el("div", { class: "muted" }, "@" + state.me.handle + " · " + state.me.type),
+      ),
+    ),
+  );
+
+  const tagline = el("input", { value: state.me.tagline || "", placeholder: "One-line tagline" });
+  const bio = el("textarea", { rows: 3, placeholder: "Bio" }, state.me.bio || "");
+  bio.value = state.me.bio || "";
+  const save = el("button", { onclick: async () => {
+    try {
+      const r = await api("/api/users/me", {
+        method: "PUT",
+        body: JSON.stringify({ tagline: tagline.value, bio: bio.value }),
+      });
+      state.me = { ...state.me, ...r };
+      localStorage.setItem(ME_KEY, JSON.stringify(state.me));
+      showToast("Saved");
+      render();
+    } catch (e) { showToast(e.message, true); }
+  } }, "Save profile");
+  card.append(
+    el("label", {}, "Tagline"), tagline,
+    el("label", {}, "Bio"), bio,
+    save,
+  );
+  wrap.append(card);
+
+  // skills editor
+  const skillsCard = el("div", { class: "card col" });
+  skillsCard.append(el("h3", { style: { margin: 0 } }, "Skills"));
+  const meSkills = state.me.skills || [];
+  const skillsInput = el("input", { value: meSkills.join(", "), placeholder: "Comma-separated, e.g. Math, UI Design" });
+  const skillsSave = el("button", { onclick: async () => {
+    const list = skillsInput.value.split(",").map((s) => s.trim()).filter(Boolean);
+    try {
+      await api("/api/users/me/skills", { method: "PUT", body: JSON.stringify({ skills: list }) });
+      state.me.skills = list;
+      localStorage.setItem(ME_KEY, JSON.stringify(state.me));
+      showToast("Skills updated");
+      render();
+    } catch (e) { showToast(e.message, true); }
+  } }, "Update skills");
+  skillsCard.append(skillsInput, skillsSave);
+  wrap.append(skillsCard);
+
+  return wrap;
+}
+
+// ---------- data loaders ----------
+async function loadFavors() { state.favors = await api("/api/favors"); render(); }
+async function loadUsers()  { state.users = await api("/api/users"); render(); }
+async function loadSkills() { state.skills = await api("/api/skills"); render(); }
+async function loadConnections() {
+  const [conns, reqs] = await Promise.all([
+    api("/api/connections"),
+    api("/api/connections/requests"),
+  ]);
+  state.connections = conns; state.connRequests = reqs; render();
+}
+async function loadInbox() { state.partners = await api("/api/messages"); render(); }
+async function loadLedger() { state.ledger = await api("/api/ledger"); render(); }
+async function loadMe() {
+  const me = await api("/api/users/me");
+  state.me = { ...state.me, ...me };
+  localStorage.setItem(ME_KEY, JSON.stringify(state.me));
+  render();
+}
+
+async function loadCurrentTab() {
+  if (!state.skills.length) loadSkills().catch(() => {});
+  switch (state.tab) {
+    case "feed":        await loadFavors(); break;
+    case "people":      await loadUsers(); break;
+    case "connections": await loadConnections(); break;
+    case "messages":    await loadInbox(); break;
+    case "ledger":      await Promise.all([loadLedger(), loadConnections()]); break;
+    case "profile":     await loadMe(); break;
+  }
+}
+
+async function openThread(partnerId, partnerHint) {
+  state.tab = "messages";
+  state.threadPartnerId = partnerId;
+  if (!state.threads[partnerId]) state.threads[partnerId] = { partner: partnerHint || { id: partnerId }, messages: [] };
+  render();
+  try {
+    const t = await api(`/api/messages/${partnerId}`);
+    state.threads[partnerId] = { partner: t.partner, messages: t.messages };
+    // clear unread badge in inbox
+    const idx = state.partners.findIndex((p) => p.partner_id === partnerId);
+    if (idx >= 0) state.partners[idx].unread = 0;
+    render();
+  } catch (e) { showToast(e.message, true); }
+}
+
+// ---------- render ----------
+function render() {
+  const root = document.getElementById("app");
+  root.innerHTML = "";
+
+  if (!state.token || !state.me) {
+    root.append(viewLogin());
+    if (state.toast) root.append(toastEl());
+    return;
+  }
+
+  const tabs = [
+    ["feed", "Feed"],
+    ["people", "People"],
+    ["connections", "Connections"],
+    ["messages", "Messages"],
+    ["ledger", "Ledger"],
+    ["profile", "Profile"],
+  ];
+  const top = el("header", { class: "topbar" },
+    el("div", { class: "brand" }, "🤝 NeedaFavor"),
+    el("nav", { class: "tabs" },
+      ...tabs.map(([id, label]) => el("button", {
+        class: state.tab === id ? "active" : "",
+        onclick: async () => { state.tab = id; render(); await loadCurrentTab(); },
+      }, label)),
+    ),
+    el("div", { class: "row", title: state.wsOpen ? "Live messaging connected" : "WebSocket disconnected" },
+      el("div", { class: "ws-dot" + (state.wsOpen ? " online" : "") }),
+      el("div", { class: "muted", style: { fontSize: "12px" } }, state.wsOpen ? "live" : "offline"),
+    ),
+    el("div", { class: "row" },
+      el("div", { class: "avatar" }, state.me.initials),
+      el("div", { class: "col", style: { gap: 0 } },
+        el("div", {}, state.me.name),
+        el("div", { class: "muted", style: { fontSize: "11px" } }, "@" + state.me.handle),
+      ),
+      el("button", { class: "secondary", onclick: logout }, "Sign out"),
+    ),
+  );
+
+  const main = el("main");
+  switch (state.tab) {
+    case "feed":        main.append(viewFeed()); break;
+    case "people":      main.append(viewPeople()); break;
+    case "connections": main.append(viewConnections()); break;
+    case "messages":    main.append(viewMessages()); break;
+    case "ledger":      main.append(viewLedger()); break;
+    case "profile":     main.append(viewProfile()); break;
+  }
+
+  root.append(top, main);
+  if (state.toast) root.append(toastEl());
+}
+
+function toastEl() {
+  return el("div", { class: "toast" + (state.toast.isError ? " error" : "") }, state.toast.msg);
+}
+
+// ---------- bootstrap ----------
+(async function init() {
+  render();
+  if (state.token && state.me) {
+    connectWS();
+    try {
+      await loadSkills();
+      await loadCurrentTab();
+    } catch (e) {
+      // Token might be expired
+      if (String(e.message).includes("401") || /token/i.test(e.message)) {
+        logout();
+      } else {
+        showToast(e.message, true);
+      }
+    }
+  }
+})();
+</script>
+</body>
+</html>
