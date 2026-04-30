@@ -4,6 +4,7 @@ import { all, get, run } from '../db/index';
 import { requireAuth } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { MessageRow } from '../types/index';
+import { sendToUser } from '../ws';
 
 function genId(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -106,6 +107,25 @@ router.post('/:userId', requireAuth, validate(sendSchema), async (req: Request, 
   );
 
   const msg = await get<MessageRow>('SELECT * FROM messages WHERE id = ?', [id]);
+  const sender = await get<{ name: string; initials: string; handle: string }>(
+    'SELECT name, initials, handle FROM users WHERE id = ?',
+    [me]
+  );
+
+  // Push to recipient if connected. From their perspective they are "them" -> "me".
+  sendToUser(other, {
+    type: 'message',
+    data: {
+      id: msg!.id,
+      from: 'them',
+      text: msg!.text,
+      time: msg!.created_at,
+      read: false,
+      partnerId: me,
+      partner: sender,
+    },
+  });
+
   res.status(201).json({
     id: msg!.id,
     from: 'me',
